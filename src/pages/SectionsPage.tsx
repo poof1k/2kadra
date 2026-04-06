@@ -1,14 +1,15 @@
-import { useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { fetchVideos, type VideoDto } from '../api/client'
 import { siteAssets } from '../assets/siteAssets'
 import { ContentSection } from '../components/ContentSection'
-import { FilmCard } from '../components/FilmCard'
 import { GenreRow } from '../components/GenreRow'
 import { SiteFooter } from '../components/SiteFooter'
 import { SiteHeader } from '../components/SiteHeader'
+import { VideoCatalogCard } from '../components/VideoCatalogCard'
 
 const sectionTabs = ['Жанры', 'Годы', 'Рейтинг', 'Направления'] as const
 
-const genres = [
+export const SITE_GENRES = [
   {
     title: 'Романтика',
     image: siteAssets.genreRomance,
@@ -43,6 +44,38 @@ const genres = [
 
 export function SectionsPage() {
   const [tab, setTab] = useState<(typeof sectionTabs)[number]>('Жанры')
+  const [activeGenre, setActiveGenre] = useState<string>(SITE_GENRES[0].title)
+  const [videos, setVideos] = useState<VideoDto[]>([])
+  const [videosLoading, setVideosLoading] = useState(true)
+  const [videosError, setVideosError] = useState<string | null>(null)
+
+  useEffect(() => {
+    fetchVideos()
+      .then(setVideos)
+      .catch((e: unknown) => {
+        setVideosError(e instanceof Error ? e.message : 'Не удалось загрузить ролики')
+      })
+      .finally(() => setVideosLoading(false))
+  }, [])
+
+  const genreStats = useMemo(() => {
+    const map = new Map<string, number>()
+    for (const g of SITE_GENRES) map.set(g.title, 0)
+    for (const v of videos) {
+      if (!v.genre) continue
+      const match = SITE_GENRES.find((g) => g.title.toLowerCase() === v.genre!.toLowerCase())
+      if (match) map.set(match.title, (map.get(match.title) ?? 0) + 1)
+    }
+    return map
+  }, [videos])
+
+  const activeGenreVideos = useMemo(
+    () =>
+      videos.filter(
+        (v) => v.genre && v.genre.toLowerCase() === activeGenre.toLowerCase(),
+      ),
+    [videos, activeGenre],
+  )
 
   return (
     <div className="flex min-h-dvh flex-col bg-[#141418] font-['Montserrat',sans-serif] text-[#eaeaea] antialiased">
@@ -78,13 +111,15 @@ export function SectionsPage() {
                 </p>
               </div>
               <div className="space-y-0">
-                {genres.map((g) => (
+                {SITE_GENRES.map((g) => (
                   <GenreRow
                     key={g.title}
                     imageSrc={g.image}
                     title={g.title}
-                    totalLabel={g.total}
-                    progressLabel={g.progress}
+                    totalLabel={`${genreStats.get(g.title) ?? 0} роликов`}
+                    progressLabel={activeGenre === g.title ? 'Выбран жанр' : 'Нажмите для выбора'}
+                    active={activeGenre === g.title}
+                    onClick={() => setActiveGenre(g.title)}
                   />
                 ))}
               </div>
@@ -99,7 +134,7 @@ export function SectionsPage() {
         <ContentSection
           title={
             <span className="inline-flex items-center gap-3">
-              Лучшее
+              Новые в жанре: {activeGenre}
               <img
                 src={siteAssets.arrowRight}
                 alt=""
@@ -109,20 +144,17 @@ export function SectionsPage() {
             </span>
           }
         >
-          <FilmCard
-            imageSrc={siteAssets.cardClip}
-            title="Глазик"
-            rating="9.2"
-            ratingStyle="gold"
-            to="/film/glazik"
-          />
-          <FilmCard
-            imageSrc={siteAssets.cardShow}
-            title="Рисуночки"
-            rating="6.8"
-            ratingStyle="muted"
-            to="/film/risunochnki"
-          />
+          {videosLoading ? (
+            <p className="text-lg text-[#a1a1a6] lg:col-span-2">Загрузка роликов…</p>
+          ) : videosError ? (
+            <p className="text-lg text-red-300 lg:col-span-2">{videosError}</p>
+          ) : activeGenreVideos.length === 0 ? (
+            <p className="text-lg text-[#a1a1a6] lg:col-span-2">
+              Пока нет загруженных роликов в жанре «{activeGenre}».
+            </p>
+          ) : (
+            activeGenreVideos.slice(0, 6).map((v) => <VideoCatalogCard key={v.id} video={v} />)
+          )}
         </ContentSection>
       </main>
       <SiteFooter />

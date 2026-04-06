@@ -42,6 +42,9 @@ class VideoOut(BaseModel):
     owner_id: int
     title: str
     description: str | None
+    genre: str | None = None
+    year_created: int | None = None
+    tags: str | None = None
     video_url: str
     poster_url: str
     created_at: str | None = None
@@ -49,6 +52,9 @@ class VideoOut(BaseModel):
 class VideoUpdate(BaseModel):
     title: str | None = Field(default=None, max_length=200)
     description: str | None = None
+    genre: str | None = Field(default=None, max_length=120)
+    year_created: int | None = None
+    tags: str | None = None
 
     @field_validator("title")
     @classmethod
@@ -61,6 +67,22 @@ class VideoUpdate(BaseModel):
     @field_validator("description")
     @classmethod
     def strip_description(cls, v: str | None) -> str | None:
+        if v is None:
+            return None
+        s = v.strip()
+        return s if s else None
+
+    @field_validator("genre")
+    @classmethod
+    def strip_genre(cls, v: str | None) -> str | None:
+        if v is None:
+            return None
+        s = v.strip()
+        return s if s else None
+
+    @field_validator("tags")
+    @classmethod
+    def strip_tags(cls, v: str | None) -> str | None:
         if v is None:
             return None
         s = v.strip()

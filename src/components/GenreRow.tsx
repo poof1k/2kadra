@@ -3,6 +3,8 @@ type GenreRowProps = {
   title: string
   totalLabel: string
   progressLabel: string
+  active?: boolean
+  onClick?: () => void
 }
 
 export function GenreRow({
@@ -10,8 +12,10 @@ export function GenreRow({
   title,
   totalLabel,
   progressLabel,
+  active = false,
+  onClick,
 }: GenreRowProps) {
-  return (
+  const content = (
     <article className="flex flex-col gap-6 border-b border-[#2a2a2e] py-10 last:border-b-0 lg:flex-row lg:items-center lg:gap-12 lg:py-12">
       <div
         className="relative mx-auto size-[min(100%,376px)] shrink-0 overflow-hidden rounded-[56px] shadow-[6px_6px_0_0_#f2a900] sm:mx-0"
@@ -36,5 +40,19 @@ export function GenreRow({
         {progressLabel}
       </p>
     </article>
+  )
+
+  if (!onClick) return content
+
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`w-full rounded-[24px] px-2 text-left transition ${
+        active ? 'bg-[#1a1a1f] ring-1 ring-[#f2a900]/60' : 'hover:bg-[#16161b]'
+      }`}
+    >
+      {content}
+    </button>
   )
 }

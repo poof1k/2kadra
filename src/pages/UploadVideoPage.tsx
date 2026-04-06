@@ -4,12 +4,16 @@ import { uploadVideo } from '../api/client'
 import { SiteFooter } from '../components/SiteFooter'
 import { SiteHeader } from '../components/SiteHeader'
 import { useAuth } from '../context/AuthContext'
+import { SITE_GENRES } from './SectionsPage'
 
 export function UploadVideoPage() {
   const { user, loading } = useAuth()
   const navigate = useNavigate()
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
+  const [genre, setGenre] = useState('')
+  const [yearCreated, setYearCreated] = useState('')
+  const [tags, setTags] = useState('')
   const [videoFile, setVideoFile] = useState<File | null>(null)
   const [posterFile, setPosterFile] = useState<File | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -36,9 +40,19 @@ export function UploadVideoPage() {
     }
     setPending(true)
     try {
+      const yearRaw = yearCreated.trim()
+      if (yearRaw) {
+        const n = Number(yearRaw)
+        if (!Number.isInteger(n) || n < 1888 || n > 2100) {
+          throw new Error('Год создания: целое число от 1888 до 2100')
+        }
+      }
       const fd = new FormData()
       fd.append('title', title.trim())
       if (description.trim()) fd.append('description', description.trim())
+      if (genre.trim()) fd.append('genre', genre.trim())
+      if (yearRaw) fd.append('year_created', yearRaw)
+      if (tags.trim()) fd.append('tags', tags.trim())
       fd.append('video', videoFile)
       fd.append('poster', posterFile)
       const created = await uploadVideo(fd)
@@ -89,6 +103,53 @@ export function UploadVideoPage() {
               maxLength={2000}
               className="w-full resize-y rounded-[20px] border border-transparent bg-[#2a2a2e] px-4 py-3 text-lg outline-none ring-[#f2a900] focus:ring-2"
               placeholder="Краткое описание"
+            />
+          </div>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <label htmlFor="vg" className="mb-2 block text-sm text-[#a1a1a6]">
+                Жанр (необязательно)
+              </label>
+              <select
+                id="vg"
+                value={genre}
+                onChange={(e) => setGenre(e.target.value)}
+                className="w-full rounded-[20px] border border-transparent bg-[#2a2a2e] px-4 py-3 text-lg outline-none ring-[#f2a900] focus:ring-2"
+              >
+                <option value="">Выберите жанр</option>
+                {SITE_GENRES.map((g) => (
+                  <option key={g.title} value={g.title}>
+                    {g.title}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label htmlFor="vy" className="mb-2 block text-sm text-[#a1a1a6]">
+                Год создания (необязательно)
+              </label>
+              <input
+                id="vy"
+                value={yearCreated}
+                onChange={(e) => setYearCreated(e.target.value)}
+                inputMode="numeric"
+                pattern="[0-9]*"
+                className="w-full rounded-[20px] border border-transparent bg-[#2a2a2e] px-4 py-3 text-lg outline-none ring-[#f2a900] focus:ring-2"
+                placeholder="Например: 2025"
+              />
+            </div>
+          </div>
+          <div>
+            <label htmlFor="vtags" className="mb-2 block text-sm text-[#a1a1a6]">
+              Теги (необязательно)
+            </label>
+            <input
+              id="vtags"
+              value={tags}
+              onChange={(e) => setTags(e.target.value)}
+              maxLength={500}
+              className="w-full rounded-[20px] border border-transparent bg-[#2a2a2e] px-4 py-3 text-lg outline-none ring-[#f2a900] focus:ring-2"
+              placeholder="Через запятую: короткометражка, фестиваль"
             />
           </div>
           <div>

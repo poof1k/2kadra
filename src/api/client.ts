@@ -109,6 +109,9 @@ export type VideoDto = {
   owner_id: number
   title: string
   description: string | null
+  genre: string | null
+  year_created: number | null
+  tags: string | null
   video_url: string
   poster_url: string
   created_at: string | null
@@ -201,6 +204,9 @@ export async function unfollowUser(userId: number) {
 export type VideoPatchBody = {
   title?: string
   description?: string | null
+  genre?: string | null
+  year_created?: number | null
+  tags?: string | null
 }
 
 export async function patchVideo(videoId: number, body: VideoPatchBody) {

@@ -9,23 +9,55 @@ import { useAuth } from '../context/AuthContext'
 function EditableVideoCard({ video, onSaved }: { video: VideoDto; onSaved: (v: VideoDto) => void }) {
   const [title, setTitle] = useState(video.title)
   const [description, setDescription] = useState(video.description ?? '')
+  const [genre, setGenre] = useState(video.genre ?? '')
+  const [yearCreated, setYearCreated] = useState(video.year_created ? String(video.year_created) : '')
+  const [tags, setTags] = useState(video.tags ?? '')
   const [saving, setSaving] = useState(false)
 
   useEffect(() => {
     setTitle(video.title)
     setDescription(video.description ?? '')
-  }, [video.id, video.title, video.description])
+    setGenre(video.genre ?? '')
+    setYearCreated(video.year_created ? String(video.year_created) : '')
+    setTags(video.tags ?? '')
+  }, [video.id, video.title, video.description, video.genre, video.year_created, video.tags])
   const [error, setError] = useState<string | null>(null)
   const [msg, setMsg] = useState<string | null>(null)
 
   async function save() {
     setError(null)
     setMsg(null)
-    const body: { title?: string; description?: string | null } = {}
+    const body: {
+      title?: string
+      description?: string | null
+      genre?: string | null
+      year_created?: number | null
+      tags?: string | null
+    } = {}
     if (title.trim() !== video.title) body.title = title.trim()
     const descTrim = description.trim()
     const prevDesc = video.description ?? ''
     if (descTrim !== prevDesc) body.description = descTrim || null
+    const genreTrim = genre.trim()
+    const prevGenre = video.genre ?? ''
+    if (genreTrim !== prevGenre) body.genre = genreTrim || null
+    const tagsTrim = tags.trim()
+    const prevTags = video.tags ?? ''
+    if (tagsTrim !== prevTags) body.tags = tagsTrim || null
+    const yearTrim = yearCreated.trim()
+    const prevYear = video.year_created ? String(video.year_created) : ''
+    if (yearTrim !== prevYear) {
+      if (yearTrim === '') {
+        body.year_created = null
+      } else {
+        const yearNum = Number(yearTrim)
+        if (!Number.isInteger(yearNum) || yearNum < 1888 || yearNum > 2100) {
+          setError('Год создания: целое число от 1888 до 2100')
+          return
+        }
+        body.year_created = yearNum
+      }
+    }
     if (Object.keys(body).length === 0) {
       setMsg('Нет изменений')
       return
@@ -36,6 +68,9 @@ function EditableVideoCard({ video, onSaved }: { video: VideoDto; onSaved: (v: V
       onSaved(updated)
       setTitle(updated.title)
       setDescription(updated.description ?? '')
+      setGenre(updated.genre ?? '')
+      setYearCreated(updated.year_created ? String(updated.year_created) : '')
+      setTags(updated.tags ?? '')
       setMsg('Сохранено')
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Ошибка')
@@ -71,6 +106,36 @@ function EditableVideoCard({ video, onSaved }: { video: VideoDto; onSaved: (v: V
               rows={4}
               maxLength={2000}
               className="w-full resize-y rounded-[16px] border border-transparent bg-[#2a2a2e] px-3 py-2 font-['Montserrat',sans-serif] text-[#eaeaea] outline-none ring-[#f2a900] focus:ring-2"
+            />
+          </label>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <label className="block">
+              <span className="mb-1 block text-sm text-[#a1a1a6]">Жанр</span>
+              <input
+                value={genre}
+                onChange={(e) => setGenre(e.target.value)}
+                maxLength={120}
+                className="w-full rounded-[16px] border border-transparent bg-[#2a2a2e] px-3 py-2 font-['Montserrat',sans-serif] text-[#eaeaea] outline-none ring-[#f2a900] focus:ring-2"
+              />
+            </label>
+            <label className="block">
+              <span className="mb-1 block text-sm text-[#a1a1a6]">Год создания</span>
+              <input
+                value={yearCreated}
+                onChange={(e) => setYearCreated(e.target.value)}
+                inputMode="numeric"
+                pattern="[0-9]*"
+                className="w-full rounded-[16px] border border-transparent bg-[#2a2a2e] px-3 py-2 font-['Montserrat',sans-serif] text-[#eaeaea] outline-none ring-[#f2a900] focus:ring-2"
+              />
+            </label>
+          </div>
+          <label className="block">
+            <span className="mb-1 block text-sm text-[#a1a1a6]">Теги</span>
+            <input
+              value={tags}
+              onChange={(e) => setTags(e.target.value)}
+              maxLength={500}
+              className="w-full rounded-[16px] border border-transparent bg-[#2a2a2e] px-3 py-2 font-['Montserrat',sans-serif] text-[#eaeaea] outline-none ring-[#f2a900] focus:ring-2"
             />
           </label>
           {error ? <p className="text-sm text-red-300">{error}</p> : null}

@@ -41,7 +41,20 @@ def ensure_user_media_columns() -> None:
             conn.execute(text("ALTER TABLE users ADD COLUMN avatar_file VARCHAR(400)"))
         if "cover_file" not in cols:
             conn.execute(text("ALTER TABLE users ADD COLUMN cover_file VARCHAR(400)"))
+
+
+def ensure_video_metadata_columns() -> None:
+    insp = inspect(engine)
+    cols = {c["name"] for c in insp.get_columns("videos")}
+    with engine.begin() as conn:
+        if "genre" not in cols:
+            conn.execute(text("ALTER TABLE videos ADD COLUMN genre VARCHAR(120)"))
+        if "year_created" not in cols:
+            conn.execute(text("ALTER TABLE videos ADD COLUMN year_created INTEGER"))
+        if "tags" not in cols:
+            conn.execute(text("ALTER TABLE videos ADD COLUMN tags TEXT"))
 ensure_user_media_columns()
+ensure_video_metadata_columns()
 Base.metadata.create_all(bind=engine)
 app = FastAPI(title="Два кадра API", version="0.1.0")
 app.add_middleware(
@@ -132,6 +145,9 @@ def video_to_out(v: Video) -> VideoOut:
         owner_id=v.owner_id,
         title=v.title,
         description=v.description,
+        genre=v.genre,
+        year_created=v.year_created,
+        tags=v.tags,
         video_url=f"/uploads/videos/{v.video_file}",
         poster_url=f"/uploads/posters/{v.poster_file}",
         created_at=v.created_at.isoformat() if v.created_at else None,
@@ -157,6 +173,31 @@ def _require_ext(name: str | None, allowed: set[str], label: str) -> str:
 def _unlink_if_exists(path: Path) -> None:
     if path.is_file():
         path.unlink()
+
+
+def _normalize_opt_text(v: str | None) -> str | None:
+    if v is None:
+        return None
+    s = v.strip()
+    return s if s else None
+
+
+def _normalize_year(v: str | int | None) -> int | None:
+    if v is None:
+        return None
+    year: int
+    if isinstance(v, int):
+        year = v
+    else:
+        raw = v.strip()
+        if raw == "":
+            return None
+        if not raw.isdigit():
+            raise HTTPException(400, detail="Год создания должен быть числом")
+        year = int(raw)
+    if year < 1888 or year > 2100:
+        raise HTTPException(400, detail="Год создания: от 1888 до 2100")
+    return year
 def build_user_profile_out(user_id: int, db: Session, viewer: User | None) -> UserProfileOut:
     target = db.query(User).filter(User.id == user_id).first()
     if target is None:
@@ -350,6 +391,9 @@ def unfollow_user(
 async def upload_video(
     title: Annotated[str, Form()],
     description: Annotated[str | None, Form()] = None,
+    genre: Annotated[str | None, Form()] = None,
+    year_created: Annotated[str | None, Form()] = None,
+    tags: Annotated[str | None, Form()] = None,
     video: UploadFile = File(...),
     poster: UploadFile = File(...),
     db: Session = Depends(get_db),
@@ -366,13 +410,19 @@ async def upload_video(
     p_path = POSTERS_DIR / p_name
     await _stream_upload_to_file(video, v_path)
     await _stream_upload_to_file(poster, p_path)
-    desc = description.strip() if description else None
-    if desc == "":
-        desc = None
+    desc = _normalize_opt_text(description)
+    genre_clean = _normalize_opt_text(genre)
+    tags_clean = _normalize_opt_text(tags)
+    year = _normalize_year(year_created)
+    if genre_clean and len(genre_clean) > 120:
+        raise HTTPException(400, detail="Жанр: максимум 120 символов")
     row = Video(
         owner_id=user.id,
         title=t,
         description=desc,
+        genre=genre_clean,
+        year_created=year,
+        tags=tags_clean,
         video_file=v_name,
         poster_file=p_name,
     )
@@ -402,6 +452,15 @@ def patch_video(
         row.title = t
     if "description" in data:
         row.description = data["description"]
+    if "genre" in data:
+        g = data["genre"]
+        if g is not None and len(g) > 120:
+            raise HTTPException(400, detail="Жанр: максимум 120 символов")
+        row.genre = g
+    if "year_created" in data:
+        row.year_created = _normalize_year(data["year_created"])
+    if "tags" in data:
+        row.tags = data["tags"]
     db.commit()
     db.refresh(row)
     return video_to_out(row)

@@ -30,6 +30,9 @@ class Video(Base):
     owner_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True, nullable=False)
     title: Mapped[str] = mapped_column(String(200), nullable=False)
     description: Mapped[str | None] = mapped_column(Text, nullable=True)
+    genre: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    year_created: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    tags: Mapped[str | None] = mapped_column(Text, nullable=True)
     video_file: Mapped[str] = mapped_column(String(400), nullable=False)
     poster_file: Mapped[str] = mapped_column(String(400), nullable=False)
     created_at: Mapped[datetime] = mapped_column(

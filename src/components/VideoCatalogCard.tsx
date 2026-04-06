@@ -22,6 +22,10 @@ export function VideoCatalogCard({ video }: VideoCatalogCardProps) {
           <h3 className="font-['Montserrat',sans-serif] text-lg font-bold text-[#eaeaea] sm:text-xl">
             {video.title}
           </h3>
+          <p className="mt-1 text-sm text-[#a1a1a6] sm:text-base">
+            {video.genre ? video.genre : 'Без жанра'}
+            {video.year_created ? ` • ${video.year_created}` : ''}
+          </p>
         </div>
       </div>
     </Link>

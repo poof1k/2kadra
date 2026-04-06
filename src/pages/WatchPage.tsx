@@ -62,6 +62,23 @@ export function WatchPage() {
               poster={video.poster_url}
               className="w-full"
             />
+            <div className="mt-6 flex flex-wrap gap-2">
+              {video.genre ? (
+                <span className="rounded-full bg-[#2a2a2e] px-3 py-1 text-sm text-[#eaeaea]">
+                  Жанр: {video.genre}
+                </span>
+              ) : null}
+              {video.year_created ? (
+                <span className="rounded-full bg-[#2a2a2e] px-3 py-1 text-sm text-[#eaeaea]">
+                  Год: {video.year_created}
+                </span>
+              ) : null}
+              {video.tags ? (
+                <span className="rounded-full bg-[#2a2a2e] px-3 py-1 text-sm text-[#a1a1a6]">
+                  Теги: {video.tags}
+                </span>
+              ) : null}
+            </div>
             {video.description ? (
               <p className="mt-8 text-lg leading-relaxed text-[#a1a1a6] sm:text-xl">
                 {video.description}
